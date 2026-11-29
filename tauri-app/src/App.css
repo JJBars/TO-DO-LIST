@@ -38,6 +38,14 @@ button { cursor: pointer; }
 .page-heading p { margin: 0 0 4px; color: #9a9da4; font-size: 12px; }
 .page-heading h1 { margin: 0; color: #292a2e; font-size: 27px; letter-spacing: -1px; }
 .task-total { color: #a1a3a8; font-size: 12px; }
+.weekly-progress-card { margin: -5px 0 18px; border: 1px solid #ece8dc; border-radius: 11px; padding: 16px 18px; background: #fff; }
+.weekly-progress-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.weekly-progress-heading div { display: flex; flex-direction: column; gap: 4px; }
+.weekly-progress-heading strong { color: #424349; font-size: 13px; }
+.weekly-progress-heading span { color: #9699a0; font-size: 11px; }
+.weekly-progress-heading > b { color: #9b7a29; font-size: 20px; }
+.weekly-progress-track { height: 8px; margin-top: 13px; overflow: hidden; border-radius: 8px; background: #f0eee7; }
+.weekly-progress-track div { height: 100%; border-radius: inherit; background: #f0c64c; transition: width 250ms ease; }
 .update-notice { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: -5px 0 16px; border: 1px solid #eadcae; border-radius: 10px; padding: 13px 15px; background: #fffdf6; }
 .update-notice-copy { min-width: 0; }
 .update-notice-copy strong { color: #51482f; font-size: 13px; }

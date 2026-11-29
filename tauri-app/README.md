@@ -12,6 +12,10 @@ npm run tauri build
 
 El instalador de Windows se genera en `src-tauri/target/release/bundle/nsis/`.
 
+## Tareas semanales
+
+Abre **Mi semana** en el menú lateral para crear y completar tareas del plan semanal. La barra indica las tareas principales completadas. Las subtareas se pueden usar normalmente y al completar todas se marca su tarea principal como lista. El plan abarca de lunes a domingo y se vacía al comenzar el lunes siguiente; las tareas generales no se eliminan.
+
 ## Publicar una actualización
 
 Dayly busca versiones en [GitHub Releases](https://github.com/JJBars/TO-DO-LIST/releases). El actualizador verifica la firma criptográfica antes de instalar. La clave privada se guarda localmente en `%USERPROFILE%\.tauri\dayly.key`; nunca la subas al repositorio ni a GitHub.

@@ -6,15 +6,36 @@ import "./App.css";
 
 type Priority = "high" | "medium" | "low";
 type Filter = "all" | "today" | "upcoming" | "completed";
+type View = Filter | "weekly";
 type Subtask = { id: number; title: string; completed: boolean };
 type Task = { id: number; title: string; category: string; priority: Priority; dueDate: string; completed: boolean; subtasks: Subtask[] };
+type WeeklyPlan = { weekStart: string; tasks: Task[] };
 
 const seedTasks: Task[] = [
-  { id: 1, title: "Revisar propuesta del proyecto", category: "Trabajo", priority: "high", dueDate: "2026-11-23", completed: false, subtasks: [] },
-  { id: 2, title: "Comprar víveres", category: "Personal", priority: "medium", dueDate: "2026-11-23", completed: false, subtasks: [] },
-  { id: 3, title: "Actualizar documentación", category: "Trabajo", priority: "low", dueDate: "2026-11-24", completed: true, subtasks: [] },
-  { id: 4, title: "Sesión de entrenamiento", category: "Salud", priority: "medium", dueDate: "2026-11-25", completed: false, subtasks: [] },
+  { id: 1, title: "Revisar propuesta del proyecto", category: "Trabajo", priority: "high", dueDate: dateKey(new Date()), completed: false, subtasks: [] },
+  { id: 2, title: "Comprar víveres", category: "Personal", priority: "medium", dueDate: dateKey(new Date()), completed: false, subtasks: [] },
+  { id: 3, title: "Actualizar documentación", category: "Trabajo", priority: "low", dueDate: dateKey(addDays(new Date(), 1)), completed: true, subtasks: [] },
+  { id: 4, title: "Sesión de entrenamiento", category: "Salud", priority: "medium", dueDate: dateKey(addDays(new Date(), 2)), completed: false, subtasks: [] },
 ];
+
+function dateKey(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function getWeekStart(date: Date) {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return dateKey(monday);
+}
+
+function addDays(date: Date, days: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
 
 function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const paths: Record<string, React.ReactNode> = {
@@ -26,21 +47,31 @@ function Icon({ name, size = 18 }: { name: string; size?: number }) {
     trash: <><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6"/><path d="M10 10v7M14 10v7"/></>,
     search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
     chevron: <path d="m9 18 6-6-6-6"/>,
+    week: <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="M8 14h2M14 14h2M8 17h2"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
 function App() {
+  const [activeView, setActiveView] = useState<View>("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [tasks, setTasks] = useState<Task[]>(() => {
     const saved = localStorage.getItem("todo-tasks");
     return saved ? (JSON.parse(saved) as Task[]).map((task) => ({ ...task, subtasks: task.subtasks ?? [] })) : seedTasks;
   });
-  const [filter, setFilter] = useState<Filter>("all");
+  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan>(() => {
+    const thisWeek = getWeekStart(new Date());
+    const saved = localStorage.getItem("todo-weekly-plan");
+    if (!saved) return { weekStart: thisWeek, tasks: [] };
+    const plan = JSON.parse(saved) as WeeklyPlan;
+    if (plan.weekStart !== thisWeek || !Array.isArray(plan.tasks)) return { weekStart: thisWeek, tasks: [] };
+    return { ...plan, tasks: plan.tasks.map((task) => ({ ...task, subtasks: task.subtasks ?? [] })) };
+  });
   const [search, setSearch] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Personal");
   const [priority, setPriority] = useState<Priority>("medium");
-  const [dueDate, setDueDate] = useState("2026-11-23");
+  const [dueDate, setDueDate] = useState(() => dateKey(new Date()));
   const [newSubtasks, setNewSubtasks] = useState("");
   const [expandedTasks, setExpandedTasks] = useState<number[]>([]);
   const [subtaskDrafts, setSubtaskDrafts] = useState<Record<number, string>>({});
@@ -51,25 +82,49 @@ function App() {
   const [updateDismissed, setUpdateDismissed] = useState(false);
 
   useEffect(() => localStorage.setItem("todo-tasks", JSON.stringify(tasks)), [tasks]);
+  useEffect(() => localStorage.setItem("todo-weekly-plan", JSON.stringify(weeklyPlan)), [weeklyPlan]);
+  useEffect(() => {
+    const resetExpiredPlan = () => {
+      const thisWeek = getWeekStart(new Date());
+      setWeeklyPlan((current) => current.weekStart === thisWeek ? current : { weekStart: thisWeek, tasks: [] });
+    };
+    const intervalId = window.setInterval(resetExpiredPlan, 60_000);
+    document.addEventListener("visibilitychange", resetExpiredPlan);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", resetExpiredPlan);
+    };
+  }, []);
   useEffect(() => {
     if (isTauri() && !import.meta.env.DEV) void checkForUpdates();
   }, []);
-  const today = "2026-11-23";
+  const today = dateKey(new Date());
+  const sourceTasks = activeView === "weekly" ? weeklyPlan.tasks : tasks;
+  const updateCurrentTasks = (updater: (current: Task[]) => Task[]) => {
+    if (activeView === "weekly") {
+      setWeeklyPlan((current) => ({ ...current, tasks: updater(current.tasks) }));
+    } else {
+      setTasks(updater);
+    }
+  };
 
-  const visibleTasks = useMemo(() => tasks.filter((task) => {
-    if (filter === "today" && task.dueDate !== today) return false;
-    if (filter === "upcoming" && (task.dueDate <= today || task.completed)) return false;
-    if (filter === "completed" && !task.completed) return false;
-    if (filter === "all" && search && !task.title.toLowerCase().includes(search.toLowerCase())) return false;
-    if (filter !== "completed" && filter !== "all" && task.completed) return false;
+  const visibleTasks = useMemo(() => sourceTasks.filter((task) => {
+    if (activeView !== "weekly" && filter === "today" && task.dueDate !== today) return false;
+    if (activeView !== "weekly" && filter === "upcoming" && (task.dueDate <= today || task.completed)) return false;
+    if (activeView !== "weekly" && filter === "completed" && !task.completed) return false;
+    if (activeView !== "weekly" && filter !== "completed" && filter !== "all" && task.completed) return false;
     if (search && !task.title.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
-  }), [tasks, filter, search]);
+  }), [sourceTasks, activeView, filter, search, today]);
 
-  const allItems = tasks.flatMap((task) => [task, ...task.subtasks]);
-  const pendingCount = allItems.filter((task) => !task.completed).length;
+  const allItems = weeklyPlan.tasks;
   const completedCount = allItems.filter((task) => task.completed).length;
+  const regularPendingCount = tasks.filter((task) => !task.completed).length;
+  const regularCompletedCount = tasks.filter((task) => task.completed).length;
   const progress = allItems.length ? Math.round((completedCount / allItems.length) * 100) : 0;
+  const weekStartDate = new Date(`${weeklyPlan.weekStart}T12:00:00`);
+  const weekEndDate = addDays(weekStartDate, 6);
+  const weekRange = `${weekStartDate.toLocaleDateString("es-ES", { day: "numeric", month: "short" })} – ${weekEndDate.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}`;
   const canUpdate = isTauri() && !import.meta.env.DEV;
 
   async function checkForUpdates() {
@@ -118,19 +173,19 @@ function App() {
     if (!cleanTitle) return;
     const subtasks = newSubtasks.split("\n").map((item) => item.trim()).filter(Boolean)
       .map((subtask, index) => ({ id: Date.now() + index, title: subtask, completed: false }));
-    setTasks((current) => [...current, { id: Date.now(), title: cleanTitle, category, priority, dueDate, completed: false, subtasks }]);
+    updateCurrentTasks((current) => [...current, { id: Date.now(), title: cleanTitle, category, priority, dueDate, completed: false, subtasks }]);
     setTitle("");
     setNewSubtasks("");
   }
 
   function toggleTask(id: number) {
-    setTasks((current) => current.map((task) => task.id === id
+    updateCurrentTasks((current) => current.map((task) => task.id === id
       ? { ...task, completed: !task.completed, subtasks: task.subtasks.map((subtask) => ({ ...subtask, completed: !task.completed })) }
       : task));
   }
 
   function toggleSubtask(taskId: number, subtaskId: number) {
-    setTasks((current) => current.map((task) => {
+    updateCurrentTasks((current) => current.map((task) => {
       if (task.id !== taskId) return task;
       const subtasks = task.subtasks.map((subtask) => subtask.id === subtaskId ? { ...subtask, completed: !subtask.completed } : subtask);
       return { ...task, subtasks, completed: subtasks.length > 0 && subtasks.every((subtask) => subtask.completed) };
@@ -140,14 +195,14 @@ function App() {
   function addSubtask(taskId: number) {
     const cleanTitle = (subtaskDrafts[taskId] ?? "").trim();
     if (!cleanTitle) return;
-    setTasks((current) => current.map((task) => task.id === taskId
+    updateCurrentTasks((current) => current.map((task) => task.id === taskId
       ? { ...task, completed: false, subtasks: [...task.subtasks, { id: Date.now(), title: cleanTitle, completed: false }] }
       : task));
     setSubtaskDrafts((current) => ({ ...current, [taskId]: "" }));
   }
 
   function removeSubtask(taskId: number, subtaskId: number) {
-    setTasks((current) => current.map((task) => task.id === taskId
+    updateCurrentTasks((current) => current.map((task) => task.id === taskId
       ? { ...task, completed: false, subtasks: task.subtasks.filter((subtask) => subtask.id !== subtaskId) }
       : task));
   }
@@ -157,7 +212,7 @@ function App() {
   }
 
   function removeTask(id: number) {
-    setTasks((current) => current.filter((task) => task.id !== id));
+    updateCurrentTasks((current) => current.filter((task) => task.id !== id));
   }
 
   function formatDate(date: string) {
@@ -165,12 +220,22 @@ function App() {
     return new Date(`${date}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   }
 
-  const navItems: { id: Filter; label: string; icon: string; count?: number }[] = [
-    { id: "all", label: "Todas", icon: "grid", count: pendingCount },
+  const navItems: { id: View; label: string; icon: string; count?: number }[] = [
+    { id: "all", label: "Todas", icon: "grid", count: regularPendingCount },
     { id: "today", label: "Hoy", icon: "today" },
     { id: "upcoming", label: "Próximas", icon: "calendar" },
-    { id: "completed", label: "Completadas", icon: "check", count: completedCount },
+    { id: "completed", label: "Completadas", icon: "check", count: regularCompletedCount },
+    { id: "weekly", label: "Mi semana", icon: "week", count: weeklyPlan.tasks.length },
   ];
+
+  function selectView(view: View) {
+    setActiveView(view);
+    if (view !== "weekly") setFilter(view);
+    setSearch("");
+  }
+
+  const headerTitle = activeView === "weekly" ? "Mi semana" : navItems.find((item) => item.id === activeView)?.label;
+  const todayDate = new Date();
 
   return (
     <div className="app-shell">
@@ -178,7 +243,7 @@ function App() {
         <div className="brand"><div className="brand-mark"><span/><span/></div><span>Dayly</span></div>
         <nav className="main-nav" aria-label="Filtros">
           {navItems.map((item) => (
-            <button key={item.id} className={filter === item.id ? "nav-item active" : "nav-item"} onClick={() => setFilter(item.id)}>
+            <button key={item.id} className={activeView === item.id ? "nav-item active" : "nav-item"} onClick={() => selectView(item.id)}>
               <Icon name={item.icon}/><span>{item.label}</span>{item.count !== undefined && <b>{item.count}</b>}
             </button>
           ))}
@@ -195,15 +260,24 @@ function App() {
           <button className="update-check-button" onClick={() => void checkForUpdates()} disabled={!canUpdate || updateStatus === "checking" || updateStatus === "downloading"}>
             {updateStatus === "checking" ? "Buscando..." : updateStatus === "downloading" ? "Instalando..." : updateStatus === "current" ? "App actualizada" : updateStatus === "available" ? "Actualización disponible" : "Buscar actualizaciones"}
           </button>
-          <div className="date-chip"><span>Lunes</span><strong>23 noviembre</strong></div>
+          <div className="date-chip"><span>{todayDate.toLocaleDateString("es-ES", { weekday: "long" })}</span><strong>{todayDate.toLocaleDateString("es-ES", { day: "numeric", month: "long" })}</strong></div>
           <button className="avatar" aria-label="Perfil">B</button>
         </header>
 
         <section className="content">
           <div className="page-heading">
-            <div><p>Organiza tu día</p><h1>{navItems.find((item) => item.id === filter)?.label}</h1></div>
+            <div><p>{activeView === "weekly" ? weekRange : "Organiza tu día"}</p><h1>{headerTitle}</h1></div>
             <span className="task-total">{visibleTasks.length} tareas</span>
           </div>
+          {activeView === "weekly" && (
+            <section className="weekly-progress-card" aria-label="Progreso de tareas semanales">
+              <div className="weekly-progress-heading">
+                <div><strong>Progreso de la semana</strong><span>{completedCount} de {allItems.length} tareas completadas</span></div>
+                <b>{progress}%</b>
+              </div>
+              <div className="weekly-progress-track"><div style={{ width: `${progress}%` }}/></div>
+            </section>
+          )}
           {updateStatus === "available" && availableUpdate && !updateDismissed && (
             <section className="update-notice" aria-live="polite">
               <div className="update-notice-copy">
@@ -224,8 +298,8 @@ function App() {
           {!canUpdate && <div className="update-feedback">La actualización estará disponible en la aplicación instalada.</div>}
           <form className="add-task" onSubmit={addTask}>
             <div className="task-form-row">
-              <button className="add-button" type="submit" aria-label="Añadir tarea"><Icon name="plus" size={20}/></button>
-              <input className="task-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Añadir una nueva tarea..."/>
+              <button className="add-button" type="submit" aria-label={activeView === "weekly" ? "Añadir tarea semanal" : "Añadir tarea"}><Icon name="plus" size={20}/></button>
+              <input className="task-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder={activeView === "weekly" ? "Añadir una tarea para esta semana..." : "Añadir una nueva tarea..."}/>
               <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Categoría"><option>Personal</option><option>Trabajo</option><option>Salud</option></select>
               <select value={priority} onChange={(event) => setPriority(event.target.value as Priority)} aria-label="Prioridad"><option value="high">Alta</option><option value="medium">Media</option><option value="low">Baja</option></select>
               <input className="date-input" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} aria-label="Fecha"/>
@@ -269,7 +343,7 @@ function App() {
                 )}
               </article>
             ))}
-            {visibleTasks.length === 0 && <div className="empty-state"><div><Icon name="check" size={28}/></div><h2>No hay tareas aquí</h2><p>Todo está tranquilo por el momento.</p></div>}
+            {visibleTasks.length === 0 && <div className="empty-state"><div><Icon name="check" size={28}/></div><h2>{activeView === "weekly" ? "Aún no hay tareas para esta semana" : "No hay tareas aquí"}</h2><p>{activeView === "weekly" ? "Añade tareas para organizar tu semana; se reiniciarán el próximo lunes." : "Todo está tranquilo por el momento."}</p></div>}
           </div>
         </section>
       </main>
