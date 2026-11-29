@@ -117,11 +117,14 @@ function App() {
     return true;
   }), [sourceTasks, activeView, filter, search, today]);
 
-  const allItems = weeklyPlan.tasks;
-  const completedCount = allItems.filter((task) => task.completed).length;
+  const weeklyTasks = weeklyPlan.tasks;
+  const weeklyCompletedCount = weeklyTasks.filter((task) => task.completed).length;
+  const weeklyProgress = weeklyTasks.length ? Math.round((weeklyCompletedCount / weeklyTasks.length) * 100) : 0;
+  const generalItems = tasks.flatMap((task) => [task, ...task.subtasks]);
+  const generalCompletedCount = generalItems.filter((task) => task.completed).length;
+  const generalProgress = generalItems.length ? Math.round((generalCompletedCount / generalItems.length) * 100) : 0;
   const regularPendingCount = tasks.filter((task) => !task.completed).length;
   const regularCompletedCount = tasks.filter((task) => task.completed).length;
-  const progress = allItems.length ? Math.round((completedCount / allItems.length) * 100) : 0;
   const weekStartDate = new Date(`${weeklyPlan.weekStart}T12:00:00`);
   const weekEndDate = addDays(weekStartDate, 6);
   const weekRange = `${weekStartDate.toLocaleDateString("es-ES", { day: "numeric", month: "short" })} – ${weekEndDate.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}`;
@@ -248,10 +251,6 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-progress">
-          <div className="progress-heading"><span>Progreso semanal</span><strong>{progress}%</strong></div>
-          <div className="progress-track"><div style={{ width: `${progress}%` }}/></div>
-        </div>
       </aside>
 
       <main className="main-content">
@@ -269,13 +268,21 @@ function App() {
             <div><p>{activeView === "weekly" ? weekRange : "Organiza tu día"}</p><h1>{headerTitle}</h1></div>
             <span className="task-total">{visibleTasks.length} tareas</span>
           </div>
-          {activeView === "weekly" && (
+          {activeView === "weekly" ? (
             <section className="weekly-progress-card" aria-label="Progreso de tareas semanales">
               <div className="weekly-progress-heading">
-                <div><strong>Progreso de la semana</strong><span>{completedCount} de {allItems.length} tareas completadas</span></div>
-                <b>{progress}%</b>
+                <div><strong>Progreso de Mi Semana</strong><span>{weeklyCompletedCount} de {weeklyTasks.length} tareas semanales completadas</span></div>
+                <b>{weeklyProgress}%</b>
               </div>
-              <div className="weekly-progress-track"><div style={{ width: `${progress}%` }}/></div>
+              <div className="weekly-progress-track"><div style={{ width: `${weeklyProgress}%` }}/></div>
+            </section>
+          ) : (
+            <section className="general-progress-card" aria-label="Progreso general de tareas">
+              <div className="general-progress-heading">
+                <div><strong>Progreso general</strong><span>{generalCompletedCount} de {generalItems.length} tareas y subtareas completadas</span></div>
+                <b>{generalProgress}%</b>
+              </div>
+              <div className="general-progress-track"><div style={{ width: `${generalProgress}%` }}/></div>
             </section>
           )}
           {updateStatus === "available" && availableUpdate && !updateDismissed && (

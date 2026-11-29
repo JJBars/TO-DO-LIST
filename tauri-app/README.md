@@ -14,7 +14,7 @@ El instalador de Windows se genera en `src-tauri/target/release/bundle/nsis/`.
 
 ## Tareas semanales
 
-Abre **Mi semana** en el menú lateral para crear y completar tareas del plan semanal. La barra indica las tareas principales completadas. Las subtareas se pueden usar normalmente y al completar todas se marca su tarea principal como lista. El plan abarca de lunes a domingo y se vacía al comenzar el lunes siguiente; las tareas generales no se eliminan.
+La vista principal muestra el progreso general de tareas y subtareas. Abre **Mi semana** en el menú lateral para crear y completar un plan semanal separado; al entrar, la barra muestra el avance de las tareas de esa semana, sin mezclarlo con el progreso general. Al completar todas las subtareas se marca su tarea principal como lista. El plan abarca de lunes a domingo y se vacía al comenzar el lunes siguiente; las tareas generales no se eliminan.
 
 ## Publicar una actualización
 

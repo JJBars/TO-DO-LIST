@@ -16,11 +16,6 @@ button { cursor: pointer; }
 .nav-item.active { color: #fff; background: #34373f; }
 .nav-item.active svg { color: #f4c64c; }
 .nav-item b { min-width: 24px; height: 22px; display: grid; place-items: center; border-radius: 11px; background: #454851; color: #dfe1e6; font-size: 12px; }
-.sidebar-progress { margin-top: auto; border-top: 1px solid #34373e; padding: 20px 9px 2px; }
-.progress-heading { display: flex; justify-content: space-between; font-size: 12px; }
-.progress-heading strong { color: #e7e8eb; }
-.progress-track { height: 5px; margin-top: 12px; border-radius: 5px; background: #3a3c43; overflow: hidden; }
-.progress-track div { height: 100%; border-radius: 5px; background: #f4c64c; transition: width 300ms ease; }
 .main-content { min-width: 0; height: 100vh; overflow: hidden; }
 .topbar { height: 72px; display: grid; grid-template-columns: minmax(160px,1fr) auto auto auto; align-items: center; gap: 16px; padding: 0 38px; border-bottom: 1px solid #eaebed; background: rgba(255,255,255,.78); }
 .search-box { height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid #e7e8ea; border-radius: 9px; color: #9a9da5; background: #fafafa; }
@@ -38,6 +33,14 @@ button { cursor: pointer; }
 .page-heading p { margin: 0 0 4px; color: #9a9da4; font-size: 12px; }
 .page-heading h1 { margin: 0; color: #292a2e; font-size: 27px; letter-spacing: -1px; }
 .task-total { color: #a1a3a8; font-size: 12px; }
+.general-progress-card { margin: -5px 0 18px; border: 1px solid #e1e9e5; border-radius: 11px; padding: 16px 18px; background: #fff; }
+.general-progress-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.general-progress-heading div { display: flex; flex-direction: column; gap: 4px; }
+.general-progress-heading strong { color: #424349; font-size: 13px; }
+.general-progress-heading span { color: #9699a0; font-size: 11px; }
+.general-progress-heading > b { color: #56816e; font-size: 20px; }
+.general-progress-track { height: 8px; margin-top: 13px; overflow: hidden; border-radius: 8px; background: #eaf0ec; }
+.general-progress-track div { height: 100%; border-radius: inherit; background: #78a68b; transition: width 250ms ease; }
 .weekly-progress-card { margin: -5px 0 18px; border: 1px solid #ece8dc; border-radius: 11px; padding: 16px 18px; background: #fff; }
 .weekly-progress-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .weekly-progress-heading div { display: flex; flex-direction: column; gap: 4px; }
